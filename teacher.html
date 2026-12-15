@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>칭다오이화한국학교 · 이화Voca 교사 전용 실시간 관리 대시보드</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231B365D'/%3E%3Ctext x='32' y='43' font-family='Inter,Arial,sans-serif' font-size='34' font-weight='800' fill='%23FFFFFF' text-anchor='middle'%3EE%3C/text%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans">
+  <!-- Header -->
+  <header class="bg-[#1B365D] text-white sticky top-0 z-40 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-[#2E6F5E] border border-white/20 flex items-center justify-center font-extrabold text-sm">QE</div>
+        <div class="leading-tight">
+          <div class="font-extrabold text-base flex items-center gap-2">
+            <span>이화Voca 교사 대시보드</span>
+            <span id="connBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/15 text-slate-200">확인 중</span>
+          </div>
+          <div class="text-[11px] text-slate-300">칭다오이화한국학교 (Qingdao Ewha Korean School) · 실시간 성적 및 오답 분석</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="openSetupBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+          <span>연결 설정</span>
+        </button>
+        <a href="./index.html" class="px-3 py-1.5 rounded-lg bg-[#2E6F5E] hover:bg-[#24594B] text-xs font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <span>학생용 Voca Lab</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- PIN Lock Gate -->
+  <section id="pinGate" class="flex-1 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full overflow-hidden">
+      <div class="bg-[#1B365D] text-white px-6 py-5">
+        <div class="text-xs text-emerald-300 font-semibold">Teacher Only Access</div>
+        <h1 class="text-lg font-extrabold mt-0.5">교사 대시보드 잠금 해제</h1>
+      </div>
+      <form id="pinForm" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">교사 비밀번호 (TEACHER_PIN)</label>
+          <input id="teacherPinInput" type="password" required placeholder="기본값: ewha2026" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1B365D]" />
+          <p class="text-[11px] text-slate-500 mt-1.5">비밀번호는 <code class="bg-slate-100 px-1 rounded">supabase-config.js</code> 파일에서 언제든 변경할 수 있습니다.</p>
+        </div>
+        <div id="pinError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">비밀번호가 일치하지 않습니다.</div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-[#1B365D] hover:bg-[#244775] text-white text-sm font-bold shadow-sm transition">대시보드 입장</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Main Dashboard -->
+  <main id="dashboardMain" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-5">
+    <!-- Unconfigured Notice -->
+    <div id="unconfiguredAlert" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="text-sm text-amber-900">
+        <div class="font-extrabold">Supabase API 키가 아직 연결되지 않았습니다.</div>
+        <div class="text-xs mt-0.5 text-amber-800"><code class="bg-amber-100 px-1 rounded">supabase-config.js</code>에 URL과 Anon Key를 입력해 GitHub에 올리거나, 우측 상단 <strong>연결 설정</strong>에서 바로 테스트할 수 있습니다.</div>
+      </div>
+      <button id="alertSetupBtn" type="button" class="shrink-0 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">지금 연결 설정</button>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm border-t-4 border-t-[#1B365D]">
+        <div class="text-xs font-semibold text-slate-500">총 등록 학생 수</div>
+        <div id="kpiStudents" class="text-2xl font-extrabold text-[#1B365D] mt-1">0명</div>
+        <div class="text-[11px] text-slate-400 mt-1">전체 반 누적 계정</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm border-t-4 border-t-[#2E6F5E]">
+        <div class="text-xs font-semibold text-slate-500">조회 기간 시험 응시</div>
+        <div id="kpiAttempts" class="text-2xl font-extrabold text-[#2E6F5E] mt-1">0건</div>
+        <div class="text-[11px] text-slate-400 mt-1">필터 기준 총 제출</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm border-t-4 border-t-sky-600">
+        <div class="text-xs font-semibold text-slate-500">평균 정답률</div>
+        <div id="kpiAvgAcc" class="text-2xl font-extrabold text-sky-700 mt-1">-</div>
+        <div class="text-[11px] text-slate-400 mt-1">전체 제출 평균</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm border-t-4 border-t-rose-500">
+        <div class="text-xs font-semibold text-slate-500">80% 미만 재시험 권고</div>
+        <div id="kpiRetest" class="text-2xl font-extrabold text-rose-600 mt-1">0건</div>
+        <div class="text-[11px] text-slate-400 mt-1">정답률 80% 미만 응시</div>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center gap-3">
+      <select id="filterClass" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-slate-50">
+        <option value="all">전체 반</option>
+      </select>
+      <select id="filterBook" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-slate-50">
+        <option value="all">전체 교재</option>
+        <option value="Vol. 1">Vol. 1</option>
+        <option value="Vol. 2">Vol. 2</option>
+        <option value="Vol. 3">Vol. 3</option>
+        <option value="Vol. 4">Vol. 4</option>
+        <option value="Vol. 5">Vol. 5</option>
+        <option value="Vol. 6">Vol. 6</option>
+        <option value="다의어 916선">다의어 916선</option>
+      </select>
+      <select id="filterPeriod" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-slate-50">
+        <option value="7">최근 7일</option>
+        <option value="1">오늘</option>
+        <option value="30">최근 30일</option>
+        <option value="all">전체 기간</option>
+      </select>
+      <input id="filterSearch" type="text" placeholder="학생 이름 검색..." class="rounded-xl border border-slate-300 px-3 py-2 text-xs flex-1 min-w-[140px]" />
+      <button id="refreshDataBtn" type="button" class="px-3.5 py-2 rounded-xl bg-[#1B365D] hover:bg-[#244775] text-white text-xs font-bold flex items-center gap-1.5 transition">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+        <span>새로고침</span>
+      </button>
+      <button id="exportCsvBtn" type="button" class="px-3.5 py-2 rounded-xl bg-[#2E6F5E] hover:bg-[#24594B] text-white text-xs font-bold flex items-center gap-1.5 transition">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        <span>엑셀(CSV) 다운로드</span>
+      </button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex items-center gap-2 border-b border-slate-200 pb-2">
+      <button data-tab="results" class="dash-tab px-4 py-2 rounded-xl text-xs font-extrabold bg-[#1B365D] text-white">실시간 시험 성적표</button>
+      <button data-tab="students" class="dash-tab px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200">학생별 누적 진도</button>
+      <button data-tab="wrong" class="dash-tab px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200">반 전체 최다 오답 TOP 20</button>
+    </div>
+
+    <!-- Tab Panels -->
+    <div id="tabResults" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead class="bg-slate-100 text-slate-700 border-b border-slate-200">
+          <tr>
+            <th class="px-4 py-3 font-extrabold">응시 일시</th>
+            <th class="px-4 py-3 font-extrabold">반</th>
+            <th class="px-4 py-3 font-extrabold">학생명</th>
+            <th class="px-4 py-3 font-extrabold">교재 · 범위</th>
+            <th class="px-4 py-3 font-extrabold">유형</th>
+            <th class="px-4 py-3 font-extrabold text-center">점수</th>
+            <th class="px-4 py-3 font-extrabold text-center">정답률</th>
+            <th class="px-4 py-3 font-extrabold">틀린 단어</th>
+          </tr>
+        </thead>
+        <tbody id="resultsTbody" class="divide-y divide-slate-100"></tbody>
+      </table>
+    </div>
+
+    <div id="tabStudents" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead class="bg-slate-100 text-slate-700 border-b border-slate-200">
+          <tr>
+            <th class="px-4 py-3 font-extrabold">반</th>
+            <th class="px-4 py-3 font-extrabold">학생명</th>
+            <th class="px-4 py-3 font-extrabold text-center">누적 응시</th>
+            <th class="px-4 py-3 font-extrabold text-center">평균 정답률</th>
+            <th class="px-4 py-3 font-extrabold text-center">암기 완료 단어</th>
+            <th class="px-4 py-3 font-extrabold text-center">오답노트 단어</th>
+            <th class="px-4 py-3 font-extrabold">최근 접속</th>
+          </tr>
+        </thead>
+        <tbody id="studentsTbody" class="divide-y divide-slate-100"></tbody>
+      </table>
+    </div>
+
+    <div id="tabWrong" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-extrabold text-[#1B365D]">필터 구간 최다 오답 단어 TOP 20 (수업 리뷰 추천)</h2>
+        <span class="text-xs text-slate-500">오답 빈도 내림차순</span>
+      </div>
+      <div id="wrongTopList" class="space-y-2.5"></div>
+    </div>
+  </main>
+
+  <!-- Quick Connection Settings Modal -->
+  <div id="setupModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
+      <div class="bg-[#1B365D] text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">Supabase 연결 설정 (브라우저 로컬 테스트용)</h3>
+        <button id="closeSetupBtn" type="button" class="text-white/70 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <p class="text-slate-600 leading-relaxed">모든 학생 기기에 영구 적용하려면 <code class="bg-slate-100 px-1 rounded">supabase-config.js</code>에 값을 입력해 GitHub에 올려 주세요. 아래 입력란은 현재 브라우저에서 즉시 연결을 테스트할 때 사용할 수 있습니다.</p>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Supabase Project URL</label>
+          <input id="setupUrlInput" type="url" placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Supabase Anon Public Key</label>
+          <input id="setupKeyInput" type="text" placeholder="eyJhbGciOiJIUzI1NiIs..." class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="clearSetupBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">초기화</button>
+          <button id="saveSetupBtn" type="button" class="px-4 py-2 rounded-xl bg-[#2E6F5E] hover:bg-[#24594B] text-white font-bold">저장 후 새로고침</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    const cfg = window.EWHA_VOCA_CONFIG || {};
+    const TEACHER_PIN = String(cfg.TEACHER_PIN || 'ewha2026');
+    const sbUrl = localStorage.getItem('ewha_sb_url') || cfg.SUPABASE_URL || '';
+    const sbKey = localStorage.getItem('ewha_sb_key') || cfg.SUPABASE_ANON_KEY || '';
+    const isConfigured = Boolean(sbUrl && sbKey && !sbUrl.includes('YOUR_SUPABASE') && !sbKey.includes('YOUR_SUPABASE') && window.supabase);
+    const sb = isConfigured ? window.supabase.createClient(sbUrl, sbKey) : null;
+
+    let allStudents = [];
+    let allProgress = [];
+    let allResults = [];
+    let activeTab = 'results';
+
+    const connBadge = document.getElementById('connBadge');
+    if (isConfigured) {
+      connBadge.textContent = '● Supabase 실시간 연결됨';
+      connBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30';
+    } else {
+      connBadge.textContent = '○ 미연결 (키 설정 필요)';
+      connBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30';
+    }
+
+    // PIN Gate
+    const pinGate = document.getElementById('pinGate');
+    const dashMain = document.getElementById('dashboardMain');
+    const pinForm = document.getElementById('pinForm');
+    const pinInput = document.getElementById('teacherPinInput');
+    const pinErr = document.getElementById('pinError');
+
+    function unlockDashboard() {
+      pinGate.classList.add('hidden');
+      dashMain.classList.remove('hidden');
+      sessionStorage.setItem('ewha_teacher_unlocked', '1');
+      if (!isConfigured) {
+        document.getElementById('unconfiguredAlert').classList.remove('hidden');
+      } else {
+        loadAllData();
+      }
+    }
+
+    if (sessionStorage.getItem('ewha_teacher_unlocked') === '1') {
+      unlockDashboard();
+    }
+
+    pinForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (pinInput.value.trim() === TEACHER_PIN) {
+        pinErr.classList.add('hidden');
+        unlockDashboard();
+      } else {
+        pinErr.classList.remove('hidden');
+      }
+    });
+
+    // Setup Modal
+    const setupModal = document.getElementById('setupModal');
+    const openSetup = () => {
+      document.getElementById('setupUrlInput').value = localStorage.getItem('ewha_sb_url') || '';
+      document.getElementById('setupKeyInput').value = localStorage.getItem('ewha_sb_key') || '';
+      setupModal.classList.remove('hidden');
+    };
+    document.getElementById('openSetupBtn').addEventListener('click', openSetup);
+    document.getElementById('alertSetupBtn').addEventListener('click', openSetup);
+    document.getElementById('closeSetupBtn').addEventListener('click', () => setupModal.classList.add('hidden'));
+    document.getElementById('clearSetupBtn').addEventListener('click', () => {
+      localStorage.removeItem('ewha_sb_url');
+      localStorage.removeItem('ewha_sb_key');
+      location.reload();
+    });
+    document.getElementById('saveSetupBtn').addEventListener('click', () => {
+      const u = document.getElementById('setupUrlInput').value.trim();
+      const k = document.getElementById('setupKeyInput').value.trim();
+      if (u && k) {
+        localStorage.setItem('ewha_sb_url', u);
+        localStorage.setItem('ewha_sb_key', k);
+        location.reload();
+      }
+    });
+
+    // Tabs
+    document.querySelectorAll('.dash-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.getAttribute('data-tab');
+        document.querySelectorAll('.dash-tab').forEach(b => {
+          const on = b.getAttribute('data-tab') === activeTab;
+          b.className = on
+            ? 'dash-tab px-4 py-2 rounded-xl text-xs font-extrabold bg-[#1B365D] text-white'
+            : 'dash-tab px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200';
+        });
+        document.getElementById('tabResults').classList.toggle('hidden', activeTab !== 'results');
+        document.getElementById('tabStudents').classList.toggle('hidden', activeTab !== 'students');
+        document.getElementById('tabWrong').classList.toggle('hidden', activeTab !== 'wrong');
+      });
+    });
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function getFilteredResults() {
+      const cls = document.getElementById('filterClass').value;
+      const book = document.getElementById('filterBook').value;
+      const period = document.getElementById('filterPeriod').value;
+      const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+      const now = Date.now();
+      return allResults.filter(r => {
+        if (cls !== 'all' && r.class_name !== cls) return false;
+        if (book !== 'all' && r.book_label !== book) return false;
+        if (q && !(r.student_name || '').toLowerCase().includes(q)) return false;
+        if (period !== 'all') {
+          const days = Number(period);
+          const diffMs = now - new Date(r.created_at).getTime();
+          if (diffMs > days * 86400000) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderDashboard() {
+      const filtered = getFilteredResults();
+      const cls = document.getElementById('filterClass').value;
+      const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+
+      const filteredStudents = allStudents.filter(s => {
+        if (cls !== 'all' && s.class_name !== cls) return false;
+        if (q && !(s.student_name || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('kpiStudents').textContent = `${filteredStudents.length}명`;
+      document.getElementById('kpiAttempts').textContent = `${filtered.length}건`;
+      if (filtered.length > 0) {
+        const avg = Math.round(filtered.reduce((a, b) => a + Number(b.accuracy_pct || 0), 0) / filtered.length);
+        document.getElementById('kpiAvgAcc').textContent = `${avg}%`;
+      } else {
+        document.getElementById('kpiAvgAcc').textContent = '-';
+      }
+      const retest = filtered.filter(r => Number(r.accuracy_pct || 0) < 80).length;
+      document.getElementById('kpiRetest').textContent = `${retest}건`;
+
+      // Results table
+      const rBody = document.getElementById('resultsTbody');
+      if (filtered.length === 0) {
+        rBody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">조회된 시험 기록이 없습니다.</td></tr>';
+      } else {
+        rBody.innerHTML = filtered.map(r => {
+          const acc = Number(r.accuracy_pct || 0);
+          const badge = acc >= 90 ? 'bg-emerald-100 text-emerald-800' : (acc >= 80 ? 'bg-sky-100 text-sky-800' : 'bg-rose-100 text-rose-700');
+          const wrongs = Array.isArray(r.wrong_words) && r.wrong_words.length ? r.wrong_words.join(', ') : '-';
+          return `<tr class="hover:bg-slate-50">
+            <td class="px-4 py-2.5 text-slate-500 whitespace-nowrap">${esc(fmtTime(r.created_at))}</td>
+            <td class="px-4 py-2.5 font-bold text-[#1B365D]">${esc(r.class_name)}</td>
+            <td class="px-4 py-2.5 font-bold">${esc(r.student_name)}</td>
+            <td class="px-4 py-2.5">${esc(r.book_label)} · <span class="text-slate-500">${esc(r.day_label)}</span></td>
+            <td class="px-4 py-2.5 text-slate-600">${esc(r.quiz_mode)}</td>
+            <td class="px-4 py-2.5 text-center font-bold">${r.score} / ${r.total_questions}</td>
+            <td class="px-4 py-2.5 text-center"><span class="px-2 py-0.5 rounded-full font-extrabold ${badge}">${acc}%</span></td>
+            <td class="px-4 py-2.5 text-slate-600 max-w-xs truncate" title="${esc(wrongs)}">${esc(wrongs)}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      // Students summary table
+      const progMap = {};
+      allProgress.forEach(p => { progMap[p.student_key] = p; });
+      const resByStu = {};
+      allResults.forEach(r => {
+        if (!resByStu[r.student_key]) resByStu[r.student_key] = [];
+        resByStu[r.student_key].push(r);
+      });
+      const sBody = document.getElementById('studentsTbody');
+      if (filteredStudents.length === 0) {
+        sBody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">등록된 학생이 없습니다.</td></tr>';
+      } else {
+        sBody.innerHTML = filteredStudents.map(s => {
+          const p = progMap[s.student_key] || {};
+          const list = resByStu[s.student_key] || [];
+          const avg = list.length ? Math.round(list.reduce((a, b) => a + Number(b.accuracy_pct || 0), 0) / list.length) + '%' : '-';
+          return `<tr class="hover:bg-slate-50">
+            <td class="px-4 py-2.5 font-bold text-[#1B365D]">${esc(s.class_name)}</td>
+            <td class="px-4 py-2.5 font-bold">${esc(s.student_name)}</td>
+            <td class="px-4 py-2.5 text-center font-bold">${list.length}회</td>
+            <td class="px-4 py-2.5 text-center font-bold text-[#2E6F5E]">${avg}</td>
+            <td class="px-4 py-2.5 text-center">${Number(p.mastered_total || 0).toLocaleString()}개</td>
+            <td class="px-4 py-2.5 text-center text-rose-600 font-bold">${Number(p.wrong_total || 0).toLocaleString()}개</td>
+            <td class="px-4 py-2.5 text-slate-500">${esc(fmtTime(s.last_login_at))}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      // Top 20 Wrong Words
+      const counts = {};
+      filtered.forEach(r => {
+        (Array.isArray(r.wrong_words) ? r.wrong_words : []).forEach(w => {
+          const k = String(w).trim();
+          if (k) counts[k] = (counts[k] || 0) + 1;
+        });
+      });
+      const top20 = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 20);
+      const wBox = document.getElementById('wrongTopList');
+      if (top20.length === 0) {
+        wBox.innerHTML = '<div class="text-center text-xs text-slate-400 py-8">집계된 오답 단어가 없습니다.</div>';
+      } else {
+        const maxC = top20[0][1];
+        wBox.innerHTML = top20.map(([word, cnt], i) => {
+          const pct = Math.max(8, Math.round((cnt / maxC) * 100));
+          return `<div class="flex items-center gap-3">
+            <div class="w-6 text-right text-xs font-extrabold text-slate-400">${i + 1}</div>
+            <div class="w-36 text-xs font-extrabold text-[#1B365D] truncate">${esc(word)}</div>
+            <div class="flex-1 bg-slate-100 rounded-full h-5 overflow-hidden">
+              <div class="bg-[#2E6F5E] h-full rounded-full flex items-center justify-end pr-2 text-[11px] font-bold text-white" style="width:${pct}%">${cnt}회</div>
+            </div>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    async function loadAllData() {
+      if (!sb) return;
+      try {
+        const [stRes, prRes, qzRes] = await Promise.all([
+          sb.from('ewha_students').select('*').order('last_login_at', { ascending: false }).limit(500),
+          sb.from('ewha_student_progress').select('*').limit(500),
+          sb.from('ewha_quiz_results').select('*').order('created_at', { ascending: false }).limit(1000)
+        ]);
+        allStudents = stRes.data || [];
+        allProgress = prRes.data || [];
+        allResults = qzRes.data || [];
+
+        const clsSet = new Set(cfg.CLASSES || []);
+        allStudents.forEach(s => { if (s.class_name) clsSet.add(s.class_name); });
+        const fCls = document.getElementById('filterClass');
+        const prevVal = fCls.value;
+        fCls.innerHTML = '<option value="all">전체 반</option>' + Array.from(clsSet).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+        fCls.value = prevVal || 'all';
+
+        renderDashboard();
+      } catch (e) {
+        console.error('Failed to load Supabase data:', e);
+      }
+    }
+
+    ['filterClass', 'filterBook', 'filterPeriod', 'filterSearch'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderDashboard);
+      document.getElementById(id).addEventListener('change', renderDashboard);
+    });
+    document.getElementById('refreshDataBtn').addEventListener('click', loadAllData);
+
+    // CSV Export (UTF-8 BOM for Korean Excel)
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const rows = getFilteredResults();
+      const header = ['응시일시', '반', '학생명', '교재', '범위', '시험유형', '득점', '총문항', '정답률(%)', '틀린단어'];
+      const lines = [header.join(',')];
+      rows.forEach(r => {
+        const wrongs = Array.isArray(r.wrong_words) ? r.wrong_words.join(' / ') : '';
+        const vals = [fmtTime(r.created_at), r.class_name, r.student_name, r.book_label, r.day_label, r.quiz_mode, r.score, r.total_questions, r.accuracy_pct, wrongs]
+          .map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"');
+        lines.push(vals.join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Ewha_Voca_성적표_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    });
+
+    if (window.lucide) lucide.createIcons();
+  })();
+  </script>
+</body>
+</html>

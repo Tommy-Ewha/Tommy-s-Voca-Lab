@@ -12,6 +12,8 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231B365D'/%3E%3Ctext x='32' y='43' font-family='Inter,Arial,sans-serif' font-size='34' font-weight='800' fill='%23FFFFFF' text-anchor='middle'%3EE%3C/text%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
     body {
@@ -127,8 +129,16 @@
         </button>
       </nav>
 
-      <!-- Voice Settings Popover -->
-      <div class="relative flex items-center gap-2 shrink-0">
+      <!-- Student Auth, Teacher Link & Voice Settings -->
+      <div class="relative flex items-center gap-1.5 shrink-0">
+        <button id="studentAuthBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/30 text-xs font-bold text-emerald-100 flex items-center gap-1.5 transition" title="학생 로그인 및 클라우드 동기화">
+          <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+          <span id="studentAuthLabel" class="max-w-[84px] truncate">로그인</span>
+        </button>
+        <a href="./teacher.html" class="hidden md:flex px-2.5 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/30 text-xs font-bold text-amber-200 items-center gap-1 transition" title="교사 전용 실시간 성적 대시보드">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span>교사</span>
+        </a>
         <button id="ttsSettingsBtn" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-1.5 transition" title="미국식 사전 발음 설정">
           <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">발음 설정</span>
@@ -175,6 +185,60 @@
       </div>
     </div>
   </header>
+
+  <!-- Student Cloud Login Modal -->
+  <div id="studentAuthModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
+      <div class="bg-[#1B365D] text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <div class="text-[11px] font-semibold text-emerald-300">칭다오이화한국학교 · 클라우드 학습 연동</div>
+          <h3 class="text-base font-extrabold mt-0.5">학생 간편 로그인</h3>
+        </div>
+        <button id="studentAuthCloseBtn" type="button" class="text-white/70 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div id="cloudStatusBanner" class="text-xs rounded-xl px-3 py-2.5 border flex items-center gap-2"></div>
+
+        <div id="loggedInSummary" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs text-emerald-700 font-semibold">현재 로그인 중</div>
+              <div id="loggedInUserText" class="text-sm font-extrabold text-[#1B365D]"></div>
+            </div>
+            <button id="studentLogoutBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold">로그아웃</button>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button id="cloudSyncNowBtn" type="button" class="flex-1 py-2 rounded-lg bg-[#2E6F5E] hover:bg-[#24594B] text-white text-xs font-bold transition">지금 클라우드 동기화</button>
+            <a href="./teacher.html" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#1B365D] text-xs font-bold transition">교사 대시보드</a>
+          </div>
+        </div>
+
+        <form id="studentLoginForm" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">소속 반 선택</label>
+            <select id="studentClassSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-slate-50 focus:outline-none focus:border-[#1B365D]"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">학생 이름</label>
+            <input id="studentNameInput" type="text" required placeholder="예: 김이화" maxlength="20" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:border-[#1B365D]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">개인 PIN 번호 (숫자 4자리)</label>
+            <input id="studentPinInput" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required placeholder="예: 1234 (본인 확인용)" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm tracking-widest focus:outline-none focus:border-[#1B365D]" />
+            <p class="text-[11px] text-slate-500 mt-1">처음 입력한 이름·PIN으로 자동 등록되며, 다른 기기에서 같은 정보로 로그인하면 오답노트와 진도가 그대로 이어집니다.</p>
+          </div>
+          <div id="studentLoginError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+          <div class="flex gap-2 pt-1">
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#1B365D] hover:bg-[#244775] text-white text-sm font-bold shadow-sm transition">로그인 및 기록 연동</button>
+            <button id="guestContinueBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">게스트</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
 
   <main id="appMain" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-5 sm:py-7"></main>
 
@@ -329,6 +393,9 @@
           useNativeAudio: state.useNativeAudio
         }));
       } catch (e) {}
+      if (typeof window.ewhaScheduleCloudProgressSync === 'function') {
+        window.ewhaScheduleCloudProgressSync();
+      }
     }
 
     function curRuntime() { return VOLUME_RUNTIME[state.activeVol]; }
@@ -661,6 +728,22 @@
           prog.completedDays[String(state.selectedDay)] = true;
         }
         persistState();
+        if (typeof window.ewhaRecordQuizResult === 'function') {
+          const totalQ = state.quizQuestions.length;
+          const wrongList = (state.quizWrongNums || []).map(num => {
+            const wObj = curWords().find(x => x.n === num);
+            return wObj ? wObj.w : String(num);
+          });
+          const modeMap = { en2ko: '영→한 뜻', ko2en: '한→영 스펠링', cloze: '예문 빈칸' };
+          window.ewhaRecordQuizResult({
+            bookLabel: 'Vol. ' + state.activeVol,
+            dayLabel: state.selectedDay > 0 ? ('Day ' + String(state.selectedDay).padStart(2, '0')) : '전체 범위',
+            quizMode: modeMap[state.quizMode] || state.quizMode || '테스트',
+            score: state.quizCorrectCount,
+            totalQuestions: totalQ,
+            wrongWords: wrongList
+          });
+        }
       }
       render();
     }
@@ -1417,6 +1500,7 @@
       state.polyQuizItems = items;
       state.polyQuizIdx = 0;
       state.polyQuizScore = 0;
+      state.polyQuizWrongWords = [];
       state.polyQuizAnswered = false;
       state.polyQuizSelected = null;
       state.polyQuizActive = true;
@@ -1885,6 +1969,18 @@
           } else {
             state.polyQuizActive = false;
             state.polyQuizFinished = true;
+            if (typeof window.ewhaRecordQuizResult === 'function') {
+              const totalQ = state.polyQuizItems.length;
+              const partMap = { all: '전체 916선', textbook: 'Part 1 교재 516선', phrasal: 'Part 2 구동사 100선', toefl: 'Part 3 TOEFL 300선' };
+              window.ewhaRecordQuizResult({
+                bookLabel: '다의어 916선',
+                dayLabel: partMap[state.polyQuizPart] || '다의어 퀴즈',
+                quizMode: '다의어 문맥 뜻',
+                score: state.polyQuizScore,
+                totalQuestions: totalQ,
+                wrongWords: Array.isArray(state.polyQuizWrongWords) ? state.polyQuizWrongWords : []
+              });
+            }
           }
           render();
         });
@@ -1955,5 +2051,275 @@
     syncTtsPopoverUI();
     render();
   </script>
+
+  <script>
+  // =========================================================================
+  // EWHA VOCA LAB — SUPABASE CLOUD LMS CONNECTOR (Student Auth + Auto Sync)
+  // =========================================================================
+  (function initEwhaSupabaseLMS() {
+    const AUTH_KEY = 'ewha_voca_student_session_v1';
+    const cfg = window.EWHA_VOCA_CONFIG || {};
+    const savedUrl = localStorage.getItem('ewha_sb_url') || cfg.SUPABASE_URL || '';
+    const savedKey = localStorage.getItem('ewha_sb_key') || cfg.SUPABASE_ANON_KEY || '';
+    const isConfigured = Boolean(
+      savedUrl && savedKey &&
+      !savedUrl.includes('YOUR_SUPABASE') &&
+      !savedKey.includes('YOUR_SUPABASE') &&
+      window.supabase && typeof window.supabase.createClient === 'function'
+    );
+
+    const sb = isConfigured ? window.supabase.createClient(savedUrl, savedKey) : null;
+    let currentStudent = null;
+    try {
+      const raw = localStorage.getItem(AUTH_KEY);
+      if (raw) currentStudent = JSON.parse(raw);
+    } catch (e) {}
+
+    const authBtn = document.getElementById('studentAuthBtn');
+    const authLabel = document.getElementById('studentAuthLabel');
+    const modal = document.getElementById('studentAuthModal');
+    const closeBtn = document.getElementById('studentAuthCloseBtn');
+    const classSel = document.getElementById('studentClassSelect');
+    const nameInput = document.getElementById('studentNameInput');
+    const pinInput = document.getElementById('studentPinInput');
+    const loginForm = document.getElementById('studentLoginForm');
+    const loginErr = document.getElementById('studentLoginError');
+    const statusBanner = document.getElementById('cloudStatusBanner');
+    const loggedInSummary = document.getElementById('loggedInSummary');
+    const loggedInUserText = document.getElementById('loggedInUserText');
+    const logoutBtn = document.getElementById('studentLogoutBtn');
+    const syncNowBtn = document.getElementById('cloudSyncNowBtn');
+    const guestBtn = document.getElementById('guestContinueBtn');
+
+    if (classSel) {
+      const classes = Array.isArray(cfg.CLASSES) && cfg.CLASSES.length ? cfg.CLASSES : ['중1', '중2', '중3', '고1', '고2', '고3', 'TOEFL반', '기타'];
+      classSel.innerHTML = classes.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function updateAuthUI() {
+      if (authLabel) {
+        authLabel.textContent = currentStudent ? `${currentStudent.className} ${currentStudent.studentName}` : '로그인';
+      }
+      if (statusBanner) {
+        if (isConfigured) {
+          statusBanner.className = 'text-xs rounded-xl px-3 py-2.5 border flex items-center gap-2 bg-emerald-50 border-emerald-200 text-emerald-800 font-semibold';
+          statusBanner.innerHTML = '<span>●</span><span>Supabase 클라우드 실시간 연동 활성화됨</span>';
+        } else {
+          statusBanner.className = 'text-xs rounded-xl px-3 py-2.5 border flex items-center gap-2 bg-amber-50 border-amber-200 text-amber-800 font-semibold';
+          statusBanner.innerHTML = '<span>○</span><span>오프라인 모드 (supabase-config.js에 키를 입력하면 자동 연동됩니다)</span>';
+        }
+      }
+      if (loggedInSummary && loginForm) {
+        if (currentStudent) {
+          loggedInSummary.classList.remove('hidden');
+          loginForm.classList.add('hidden');
+          if (loggedInUserText) {
+            loggedInUserText.textContent = `${currentStudent.className} · ${currentStudent.studentName}`;
+          }
+        } else {
+          loggedInSummary.classList.add('hidden');
+          loginForm.classList.remove('hidden');
+        }
+      }
+    }
+
+    function openModal() {
+      updateAuthUI();
+      if (loginErr) loginErr.classList.add('hidden');
+      if (modal) modal.classList.remove('hidden');
+    }
+    function closeModal() {
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function computeProgressSummary() {
+      let mastered = 0, wrong = 0, quizzes = 0;
+      const progObj = (typeof state !== 'undefined' && state.progress) ? state.progress : {};
+      Object.values(progObj).forEach(p => {
+        if (!p) return;
+        mastered += Object.keys(p.mastered || {}).length;
+        wrong += Object.keys(p.wrong || {}).length;
+        quizzes += Number(p.completedQuizzes || 0);
+      });
+      return { mastered, wrong, quizzes, progObj };
+    }
+
+    async function pushCloudProgress() {
+      if (!sb || !currentStudent) return;
+      try {
+        const { mastered, wrong, quizzes, progObj } = computeProgressSummary();
+        await sb.from('ewha_student_progress').upsert({
+          student_key: currentStudent.studentKey,
+          class_name: currentStudent.className,
+          student_name: currentStudent.studentName,
+          active_vol: (typeof state !== 'undefined' && state.activeVol) ? String(state.activeVol) : '1',
+          mastered_total: mastered,
+          wrong_total: wrong,
+          completed_quizzes: quizzes,
+          progress_json: progObj,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'student_key' });
+      } catch (e) {
+        console.warn('Cloud progress sync skipped:', e);
+      }
+    }
+
+    async function pullCloudProgress() {
+      if (!sb || !currentStudent || typeof state === 'undefined') return;
+      try {
+        const { data, error } = await sb
+          .from('ewha_student_progress')
+          .select('progress_json, active_vol')
+          .eq('student_key', currentStudent.studentKey)
+          .maybeSingle();
+        if (!error && data && data.progress_json && typeof data.progress_json === 'object' && Object.keys(data.progress_json).length > 0) {
+          Object.keys(data.progress_json).forEach(vol => {
+            if (state.progress && state.progress[vol]) {
+              const cloudV = data.progress_json[vol];
+              state.progress[vol].mastered = Object.assign({}, state.progress[vol].mastered || {}, cloudV.mastered || {});
+              state.progress[vol].wrong = Object.assign({}, state.progress[vol].wrong || {}, cloudV.wrong || {});
+              state.progress[vol].completedDays = Object.assign({}, state.progress[vol].completedDays || {}, cloudV.completedDays || {});
+              state.progress[vol].completedQuizzes = Math.max(Number(state.progress[vol].completedQuizzes || 0), Number(cloudV.completedQuizzes || 0));
+            }
+          });
+          if (typeof render === 'function') render();
+          if (typeof showToast === 'function') showToast(`${currentStudent.studentName} 학생의 클라우드 학습 기록을 불러왔습니다.`);
+        }
+      } catch (e) {
+        console.warn('Cloud pull error:', e);
+      }
+    }
+
+    let syncTimer = null;
+    window.ewhaScheduleCloudProgressSync = function () {
+      if (!sb || !currentStudent) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => { pushCloudProgress(); }, 2500);
+    };
+
+    window.ewhaRecordQuizResult = async function (payload) {
+      if (!payload) return;
+      const total = Math.max(1, Number(payload.totalQuestions || 0));
+      const score = Number(payload.score || 0);
+      const accuracy = Math.round((score / total) * 100);
+      if (!sb || !currentStudent) {
+        return;
+      }
+      try {
+        const { error } = await sb.from('ewha_quiz_results').insert({
+          student_key: currentStudent.studentKey,
+          class_name: currentStudent.className,
+          student_name: currentStudent.studentName,
+          book_label: String(payload.bookLabel || ''),
+          day_label: String(payload.dayLabel || ''),
+          quiz_mode: String(payload.quizMode || ''),
+          score: score,
+          total_questions: total,
+          accuracy_pct: accuracy,
+          wrong_words: Array.isArray(payload.wrongWords) ? payload.wrongWords.slice(0, 100) : []
+        });
+        if (!error) {
+          await pushCloudProgress();
+          if (typeof showToast === 'function') {
+            showToast(`시험 결과(${score}/${total}, ${accuracy}%)가 교사 대시보드에 저장되었습니다!`);
+          }
+        }
+      } catch (e) {
+        console.warn('Quiz result upload failed:', e);
+      }
+    };
+
+    if (authBtn) authBtn.addEventListener('click', openModal);
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (guestBtn) guestBtn.addEventListener('click', closeModal);
+    if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', () => {
+        currentStudent = null;
+        localStorage.removeItem(AUTH_KEY);
+        updateAuthUI();
+        if (typeof showToast === 'function') showToast('로그아웃되었습니다.');
+      });
+    }
+
+    if (syncNowBtn) {
+      syncNowBtn.addEventListener('click', async () => {
+        await pushCloudProgress();
+        if (typeof showToast === 'function') showToast('클라우드 동기화가 완료되었습니다.');
+        closeModal();
+      });
+    }
+
+    if (loginForm) {
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (loginErr) loginErr.classList.add('hidden');
+        const className = (classSel ? classSel.value : '기타').trim();
+        const studentName = (nameInput ? nameInput.value : '').trim();
+        const pinCode = (pinInput ? pinInput.value : '').trim();
+        if (!studentName || !/^[0-9]{4}$/.test(pinCode)) {
+          if (loginErr) {
+            loginErr.textContent = '이름과 숫자 4자리 PIN을 정확히 입력해 주세요.';
+            loginErr.classList.remove('hidden');
+          }
+          return;
+        }
+        const studentKey = `${className}::${studentName}`;
+        if (sb) {
+          try {
+            const { data: existing, error: selErr } = await sb
+              .from('ewha_students')
+              .select('student_key, pin_code')
+              .eq('student_key', studentKey)
+              .maybeSingle();
+            if (selErr) throw selErr;
+            if (existing && existing.pin_code !== pinCode) {
+              if (loginErr) {
+                loginErr.textContent = '이미 등록된 이름입니다. 기존에 설정한 4자리 PIN 번호를 입력해 주세요.';
+                loginErr.classList.remove('hidden');
+              }
+              return;
+            }
+            if (!existing) {
+              const { error: insErr } = await sb.from('ewha_students').insert({
+                student_key: studentKey,
+                class_name: className,
+                student_name: studentName,
+                pin_code: pinCode
+              });
+              if (insErr) throw insErr;
+            } else {
+              await sb.from('ewha_students')
+                .update({ last_login_at: new Date().toISOString() })
+                .eq('student_key', studentKey);
+            }
+          } catch (err) {
+            if (loginErr) {
+              loginErr.textContent = '클라우드 연결 오류: supabase-config.js 및 SQL 스키마 설정을 확인해 주세요.';
+              loginErr.classList.remove('hidden');
+            }
+            return;
+          }
+        }
+        currentStudent = { studentKey, className, studentName };
+        localStorage.setItem(AUTH_KEY, JSON.stringify(currentStudent));
+        updateAuthUI();
+        closeModal();
+        if (typeof showToast === 'function') showToast(`${className} ${studentName} 학생으로 로그인되었습니다.`);
+        if (sb) {
+          await pullCloudProgress();
+          await pushCloudProgress();
+        }
+      });
+    }
+
+    updateAuthUI();
+    if (sb && currentStudent) {
+      pullCloudProgress();
+    }
+  })();
+  </script>
+
 </body>
 </html>
