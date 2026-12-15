@@ -73,77 +73,37 @@
 <body class="min-h-screen flex flex-col">
   <!-- Top Header -->
   <header class="bg-[#1B365D] text-white sticky top-0 z-40 shadow-md">
-    <div class="max-w-6xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <button id="brandBtn" class="flex items-center gap-2.5 text-left group shrink-0">
-          <div class="w-9 h-9 rounded-xl bg-[#2E6F5E] border border-white/20 flex items-center justify-center font-extrabold text-sm tracking-tight shadow-sm group-hover:scale-105 transition">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4">
+      <!-- Top Row: Brand + Auth / Teacher / Voice Settings -->
+      <div class="min-h-[52px] py-1.5 flex items-center justify-between gap-3 border-b border-white/10">
+        <button id="brandBtn" class="flex items-center gap-2.5 text-left group min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-[#2E6F5E] border border-white/20 flex items-center justify-center font-extrabold text-sm tracking-tight shadow-sm group-hover:scale-105 transition shrink-0">
             QE
           </div>
-          <div class="leading-tight">
+          <div class="leading-tight min-w-0">
             <div class="font-extrabold text-sm sm:text-base tracking-tight flex items-center gap-1.5">
-              <span>이화Voca</span>
-              <span id="headerVolBadge" class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 border border-amber-300/30">Vol. 1</span>
+              <span class="whitespace-nowrap">이화Voca</span>
+              <span id="headerVolBadge" class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 border border-amber-300/30 whitespace-nowrap shrink-0">Vol. 1</span>
             </div>
-            <div class="text-[11px] text-slate-300 hidden sm:block">칭다오이화한국학교 · 전 6권 7,000단어 (난이도 재평가)</div>
+            <div class="text-[11px] text-slate-300 hidden sm:block truncate">칭다오이화한국학교 · 전 6권 7,000단어 · 다의어 916선</div>
           </div>
         </button>
 
-        <!-- Quick Volume Switcher -->
-        <div class="hidden lg:flex items-center bg-white/10 p-0.5 rounded-lg border border-white/15 ml-1">
-          <button data-vol-switch="1" class="vol-switch-btn px-2 py-1 rounded-md text-xs font-bold transition">Vol. 1</button>
-          <button data-vol-switch="2" class="vol-switch-btn px-2 py-1 rounded-md text-xs font-bold transition">Vol. 2</button>
-          <button data-vol-switch="3" class="vol-switch-btn px-2 py-1 rounded-md text-xs font-bold transition">Vol. 3</button>
-          <button data-vol-switch="4" class="vol-switch-btn px-2 py-1 rounded-md text-xs font-bold transition">Vol. 4</button>
-          <button data-vol-switch="5" class="vol-switch-btn px-2 py-1 rounded-md text-xs font-bold transition">Vol. 5</button>
-          <button data-vol-switch="6" class="vol-switch-btn px-2 py-1 rounded-md text-xs font-bold transition">Vol. 6</button>
-        </div>
-      </div>
-
-      <!-- Navigation Tabs -->
-      <nav class="flex items-center gap-1 sm:gap-1.5">
-        <button data-nav="bookshelf" class="nav-tab px-2 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1">
-          <i data-lucide="library" class="w-4 h-4"></i>
-          <span class="hidden sm:inline">전 6권</span>
-        </button>
-        <button data-nav="flipbook" class="nav-tab px-2 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1">
-          <i data-lucide="book-open" class="w-4 h-4"></i>
-          <span>플립북</span>
-        </button>
-        <button data-nav="quiz" class="nav-tab px-2 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1">
-          <i data-lucide="check-square" class="w-4 h-4"></i>
-          <span>테스트</span>
-        </button>
-        <button data-nav="index" class="nav-tab px-2 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1">
-          <i data-lucide="search" class="w-4 h-4"></i>
-          <span class="hidden sm:inline">색인</span>
-        </button>
-        <button data-nav="polysemy" class="nav-tab px-2 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1">
-          <i data-lucide="layers" class="w-4 h-4"></i>
-          <span>다의어</span>
-          <span class="hidden md:inline px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-emerald-400/25 text-emerald-200 border border-emerald-300/30">916</span>
-        </button>
-        <button data-nav="wrong" class="nav-tab px-2 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1 relative">
-          <i data-lucide="bookmark-x" class="w-4 h-4"></i>
-          <span>오답</span>
-          <span id="navWrongBadge" class="hidden ml-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-400 text-[#1B365D]">0</span>
-        </button>
-      </nav>
-
-      <!-- Student Auth, Teacher Link & Voice Settings -->
-      <div class="relative flex items-center gap-1.5 shrink-0">
-        <button id="studentAuthBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/30 text-xs font-bold text-emerald-100 flex items-center gap-1.5 transition" title="학생 로그인 및 클라우드 동기화">
-          <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
-          <span id="studentAuthLabel" class="max-w-[84px] truncate">로그인</span>
-        </button>
-        <a href="./teacher.html" class="hidden md:flex px-2.5 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/30 text-xs font-bold text-amber-200 items-center gap-1 transition" title="교사 전용 실시간 성적 대시보드">
-          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-          <span>교사</span>
-        </a>
-        <button id="ttsSettingsBtn" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-1.5 transition" title="미국식 사전 발음 설정">
-          <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
-          <span class="hidden sm:inline">발음 설정</span>
-        </button>
-        <div id="ttsPopover" class="hidden absolute right-0 top-11 w-72 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 p-4 z-50">
+        <!-- Student Auth, Teacher Link & Voice Settings -->
+        <div class="relative flex items-center gap-1.5 shrink-0">
+          <button id="studentAuthBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/30 text-xs font-bold text-emerald-100 flex items-center gap-1.5 transition whitespace-nowrap" title="학생 로그인 및 클라우드 동기화">
+            <i data-lucide="user-check" class="w-3.5 h-3.5 shrink-0"></i>
+            <span id="studentAuthLabel" class="max-w-[84px] truncate">로그인</span>
+          </button>
+          <a href="./teacher.html" class="px-2.5 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/30 text-xs font-bold text-amber-200 flex items-center gap-1 transition whitespace-nowrap" title="교사 전용 실시간 성적 대시보드">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0"></i>
+            <span class="hidden sm:inline">교사</span>
+          </a>
+          <button id="ttsSettingsBtn" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-1.5 transition whitespace-nowrap" title="미국식 사전 발음 설정">
+            <i data-lucide="volume-2" class="w-3.5 h-3.5 shrink-0"></i>
+            <span class="hidden sm:inline">발음 설정</span>
+          </button>
+          <div id="ttsPopover" class="hidden absolute right-0 top-11 w-72 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 p-4 z-50">
           <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-extrabold text-[#1B365D] flex items-center gap-1.5">
               <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[#2E6F5E]"></i>
@@ -182,6 +142,50 @@
             미국식 사전 발음 테스트
           </button>
         </div>
+        </div>
+      </div>
+
+      <!-- Second Row: Volume Switcher (Left) + Navigation Tabs (Right) -->
+      <div class="py-1.5 flex flex-wrap items-center justify-between gap-2">
+        <!-- Quick Volume Switcher -->
+        <div class="flex items-center bg-white/10 p-0.5 rounded-lg border border-white/15 overflow-x-auto max-w-full">
+          <button data-vol-switch="1" class="vol-switch-btn px-2 py-1 rounded-md text-xs font-bold transition whitespace-nowrap shrink-0">Vol. 1</button>
+          <button data-vol-switch="2" class="vol-switch-btn px-2 py-1 rounded-md text-xs font-bold transition whitespace-nowrap shrink-0">Vol. 2</button>
+          <button data-vol-switch="3" class="vol-switch-btn px-2 py-1 rounded-md text-xs font-bold transition whitespace-nowrap shrink-0">Vol. 3</button>
+          <button data-vol-switch="4" class="vol-switch-btn px-2 py-1 rounded-md text-xs font-bold transition whitespace-nowrap shrink-0">Vol. 4</button>
+          <button data-vol-switch="5" class="vol-switch-btn px-2 py-1 rounded-md text-xs font-bold transition whitespace-nowrap shrink-0">Vol. 5</button>
+          <button data-vol-switch="6" class="vol-switch-btn px-2 py-1 rounded-md text-xs font-bold transition whitespace-nowrap shrink-0">Vol. 6</button>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="flex items-center gap-1 overflow-x-auto max-w-full">
+          <button data-nav="bookshelf" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1 whitespace-nowrap shrink-0">
+            <i data-lucide="library" class="w-4 h-4 shrink-0"></i>
+            <span>전 6권</span>
+          </button>
+          <button data-nav="flipbook" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1 whitespace-nowrap shrink-0">
+            <i data-lucide="book-open" class="w-4 h-4 shrink-0"></i>
+            <span>플립북</span>
+          </button>
+          <button data-nav="quiz" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1 whitespace-nowrap shrink-0">
+            <i data-lucide="check-square" class="w-4 h-4 shrink-0"></i>
+            <span>테스트</span>
+          </button>
+          <button data-nav="index" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1 whitespace-nowrap shrink-0">
+            <i data-lucide="search" class="w-4 h-4 shrink-0"></i>
+            <span>색인</span>
+          </button>
+          <button data-nav="polysemy" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1 whitespace-nowrap shrink-0">
+            <i data-lucide="layers" class="w-4 h-4 shrink-0"></i>
+            <span>다의어</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-emerald-400/25 text-emerald-200 border border-emerald-300/30">916</span>
+          </button>
+          <button data-nav="wrong" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1 relative whitespace-nowrap shrink-0">
+            <i data-lucide="bookmark-x" class="w-4 h-4 shrink-0"></i>
+            <span>오답</span>
+            <span id="navWrongBadge" class="hidden ml-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-400 text-[#1B365D]">0</span>
+          </button>
+        </nav>
       </div>
     </div>
   </header>
@@ -372,6 +376,7 @@
       polyPage: 1,
       polyHideKo: false,
       polySubView: 'study',
+      quizTarget: 'vocab',
       polyQuizPart: 'all',
       polyQuizCount: 10,
       polyQuizActive: false,
@@ -405,6 +410,7 @@
     function curProg() { return state.progress[state.activeVol]; }
 
     function switchVolume(volStr, targetView = null) {
+      state.quizTarget = 'vocab';
       if (!VOLUME_RUNTIME[volStr]) return;
       state.activeVol = volStr;
       state.flipIdx = 2;
@@ -595,6 +601,9 @@
 
     function escapeHtml(str) {
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, '&#39;');
     }
 
     function highlightTargetInSentence(sentence, word) {
@@ -1063,6 +1072,31 @@
     }
 
     function renderQuizView() {
+      if (state.quizTarget === 'polysemy') {
+        return `
+          <section class="max-w-4xl mx-auto space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-[#2E6F5E] border border-emerald-200">다의어·구동사 마스터 916선</span>
+                <h2 class="text-lg sm:text-xl font-extrabold text-[#1B365D] mt-1.5">다의어 문맥 테스트 (916선 · 2,815 예문)</h2>
+              </div>
+              <div class="flex flex-wrap items-center bg-slate-100 p-1 rounded-xl text-xs font-bold gap-0.5">
+                <button data-quiz-vol="1" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-white transition">Vol. 1</button>
+                <button data-quiz-vol="2" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-white transition">Vol. 2</button>
+                <button data-quiz-vol="3" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-white transition">Vol. 3</button>
+                <button data-quiz-vol="4" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-white transition">Vol. 4</button>
+                <button data-quiz-vol="5" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-white transition">Vol. 5</button>
+                <button data-quiz-vol="6" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-white transition">Vol. 6</button>
+                <button data-quiz-target="polysemy" class="px-3 py-1.5 rounded-lg bg-[#2E6F5E] text-white shadow-sm flex items-center gap-1">
+                  <i data-lucide="layers" class="w-3.5 h-3.5"></i> 다의어 Test
+                </button>
+              </div>
+            </div>
+            ${renderPolyQuizSection()}
+          </section>
+        `;
+      }
+
       const meta = curMeta();
       const prog = curProg();
       const wrongCount = Object.keys(prog.wrongMap).length;
@@ -1076,13 +1110,16 @@
                   <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-[#EAF3F0] text-[#2E6F5E]">Vol. ${meta.vol} · ${meta.totalWords.toLocaleString()}단어</span>
                   <h2 class="text-xl font-extrabold text-[#1B365D] mt-2">3종 4지선다 어휘 테스트</h2>
                 </div>
-                <div class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-bold">
+                <div class="flex flex-wrap items-center bg-slate-100 p-1 rounded-xl text-xs font-bold gap-0.5">
                   <button data-vol-switch="1" class="px-2 py-1.5 rounded-lg ${state.activeVol === '1' ? 'bg-[#1B365D] text-white' : 'text-slate-600'}">Vol. 1</button>
                   <button data-vol-switch="2" class="px-2 py-1.5 rounded-lg ${state.activeVol === '2' ? 'bg-[#2E6F5E] text-white' : 'text-slate-600'}">Vol. 2</button>
                   <button data-vol-switch="3" class="px-2 py-1.5 rounded-lg ${state.activeVol === '3' ? 'bg-[#1D4E89] text-white' : 'text-slate-600'}">Vol. 3</button>
                   <button data-vol-switch="4" class="px-2 py-1.5 rounded-lg ${state.activeVol === '4' ? 'bg-[#3B4275] text-white' : 'text-slate-600'}">Vol. 4</button>
                   <button data-vol-switch="5" class="px-2 py-1.5 rounded-lg ${state.activeVol === '5' ? 'bg-[#6B2D5C] text-white' : 'text-slate-600'}">Vol. 5</button>
                   <button data-vol-switch="6" class="px-2 py-1.5 rounded-lg ${state.activeVol === '6' ? 'bg-[#8B4513] text-white' : 'text-slate-600'}">Vol. 6</button>
+                  <button data-quiz-target="polysemy" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-[#2E6F5E] text-white shadow-sm flex items-center gap-1 ml-0.5 transition">
+                    <i data-lucide="layers" class="w-3.5 h-3.5"></i> 다의어 Test
+                  </button>
                 </div>
               </div>
 
@@ -1781,6 +1818,20 @@
       const main = document.getElementById('appMain');
       main.querySelectorAll('[data-speak]').forEach(btn => {
         btn.addEventListener('click', () => speakEnglish(btn.getAttribute('data-speak')));
+      });
+      main.querySelectorAll('[data-quiz-target]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.quizTarget = btn.getAttribute('data-quiz-target');
+          state.quizActive = false;
+          state.quizFinished = false;
+          render();
+        });
+      });
+      main.querySelectorAll('[data-quiz-vol]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.quizTarget = 'vocab';
+          switchVolume(btn.getAttribute('data-quiz-vol'), 'quiz');
+        });
       });
       main.querySelectorAll('[data-vol-switch]').forEach(btn => {
         btn.addEventListener('click', () => switchVolume(btn.getAttribute('data-vol-switch')));
