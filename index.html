@@ -84,8 +84,6 @@
       </div>
 
       <div class="p-6 space-y-4">
-        <div id="gateCloudBanner" class="text-xs rounded-xl px-3.5 py-2.5 border flex items-center gap-2"></div>
-
         <form id="gateLoginForm" class="space-y-3.5">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">소속 반 선택</label>
@@ -114,9 +112,7 @@
           <a href="./teacher.html" class="inline-flex items-center gap-1.5 font-bold text-[#1B365D] hover:text-[#2E6F5E] transition">
             <span>교사 전용 대시보드 →</span>
           </a>
-          <button id="gateGuestBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold transition">
-            체험 모드로 둘러보기
-          </button>
+          <span class="text-[11px] font-semibold text-slate-400">로그인 후 학습 가능</span>
         </div>
       </div>
     </div>
@@ -259,8 +255,6 @@
         </button>
       </div>
       <div class="p-5 space-y-4">
-        <div id="cloudStatusBanner" class="text-xs rounded-xl px-3 py-2.5 border flex items-center gap-2"></div>
-
         <div id="loggedInSummary" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-2">
           <div class="flex items-center justify-between">
             <div>
@@ -292,7 +286,6 @@
           <div id="studentLoginError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
           <div class="flex gap-2 pt-1">
             <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#1B365D] hover:bg-[#244775] text-white text-sm font-bold shadow-sm transition">로그인 및 기록 연동</button>
-            <button id="guestContinueBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">게스트</button>
           </div>
         </form>
       </div>
@@ -2180,7 +2173,7 @@
 
     const sb = isConfigured ? window.supabase.createClient(savedUrl, savedKey) : null;
     let currentStudent = null;
-    let isGuestMode = sessionStorage.getItem(GUEST_KEY) === '1';
+    sessionStorage.removeItem(GUEST_KEY);
     try {
       const raw = localStorage.getItem(AUTH_KEY);
       if (raw) currentStudent = JSON.parse(raw);
@@ -2195,7 +2188,6 @@
     const gateLoginForm = document.getElementById('gateLoginForm');
     const gateLoginErr = document.getElementById('gateLoginError');
     const gateSubmitBtn = document.getElementById('gateSubmitBtn');
-    const gateGuestBtn = document.getElementById('gateGuestBtn');
 
     const authBtn = document.getElementById('studentAuthBtn');
     const authLabel = document.getElementById('studentAuthLabel');
@@ -2211,14 +2203,13 @@
     const loggedInUserText = document.getElementById('loggedInUserText');
     const logoutBtn = document.getElementById('studentLogoutBtn');
     const syncNowBtn = document.getElementById('cloudSyncNowBtn');
-    const guestBtn = document.getElementById('guestContinueBtn');
 
     const classes = Array.isArray(cfg.CLASSES) && cfg.CLASSES.length ? cfg.CLASSES : ['중1', '중2', '중3', '고1', '고2', '고3', 'TOEFL반', '기타'];
     if (classSel) classSel.innerHTML = classes.map(c => `<option value="${c}">${c}</option>`).join('');
     if (gateClassSel) gateClassSel.innerHTML = classes.map(c => `<option value="${c}">${c}</option>`).join('');
 
     function applyGateVisibility() {
-      const unlocked = Boolean(currentStudent || isGuestMode);
+      const unlocked = Boolean(currentStudent);
       if (gateScreen && appShell) {
         if (unlocked) {
           gateScreen.classList.add('hidden');
@@ -2424,7 +2415,6 @@
           }
         }
         currentStudent = { studentKey, className, studentName };
-        isGuestMode = false;
         sessionStorage.removeItem(GUEST_KEY);
         localStorage.setItem(AUTH_KEY, JSON.stringify(currentStudent));
         updateAuthUI();
@@ -2450,7 +2440,6 @@
       if (currentStudent) {
         await pushCloudProgress();
         currentStudent = null;
-        isGuestMode = false;
         localStorage.removeItem(AUTH_KEY);
         sessionStorage.removeItem(GUEST_KEY);
         updateAuthUI();
@@ -2462,22 +2451,12 @@
       }
     });
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
-    if (guestBtn) guestBtn.addEventListener('click', closeModal);
     if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 
-    if (gateGuestBtn) {
-      gateGuestBtn.addEventListener('click', () => {
-        isGuestMode = true;
-        sessionStorage.setItem(GUEST_KEY, '1');
-        updateAuthUI();
-        if (typeof showToast === 'function') showToast('체험 모드로 입장했습니다. 기록을 저장하려면 상단 로그인 버튼을 눌러 주세요.');
-      });
-    }
 
     if (logoutBtn) {
       logoutBtn.addEventListener('click', () => {
         currentStudent = null;
-        isGuestMode = false;
         localStorage.removeItem(AUTH_KEY);
         sessionStorage.removeItem(GUEST_KEY);
         closeModal();
