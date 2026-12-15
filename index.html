@@ -70,7 +70,63 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col bg-[#F1F5F9]">
+  <!-- Full-Screen Login Gate (Shown first before entering the app) -->
+  <div id="loginGateScreen" class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-[#1B365D] via-[#1E3F6E] to-[#2E6F5E]">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-white/20 overflow-hidden">
+      <div class="bg-[#1B365D] text-white px-6 py-6 text-center border-b-4 border-[#2E6F5E]">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-[#2E6F5E] border border-white/25 flex items-center justify-center font-extrabold text-xl tracking-tight shadow-md mb-3">
+          QE
+        </div>
+        <div class="text-xs font-semibold text-emerald-300 tracking-wide">칭다오이화한국학교 · Qingdao Ewha Korean School</div>
+        <h1 class="text-xl sm:text-2xl font-extrabold mt-1 tracking-tight">이화Voca 전권 실전 학습 웹앱</h1>
+        <p class="text-xs text-slate-300 mt-1">Vol. 1~6 (7,000단어) · 다의어·구동사 마스터 916선</p>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div id="gateCloudBanner" class="text-xs rounded-xl px-3.5 py-2.5 border flex items-center gap-2"></div>
+
+        <form id="gateLoginForm" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">소속 반 선택</label>
+            <select id="gateClassSelect" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:outline-none focus:border-[#1B365D] focus:ring-2 focus:ring-[#1B365D]/15"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">학생 이름</label>
+            <input id="gateNameInput" type="text" required placeholder="예: 김이화" maxlength="20" autocomplete="name" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1B365D] focus:ring-2 focus:ring-[#1B365D]/15" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">개인 PIN 번호 (숫자 4자리)</label>
+            <input id="gatePinInput" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required placeholder="예: 1234 (본인 확인용)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tracking-widest focus:outline-none focus:border-[#1B365D] focus:ring-2 focus:ring-[#1B365D]/15" />
+            <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
+              처음 입력한 이름과 4자리 PIN으로 자동 등록되며, 로그인 후 학습 진도와 시험 결과가 교사 대시보드에 자동 기록됩니다.
+            </p>
+          </div>
+
+          <div id="gateLoginError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5"></div>
+
+          <button type="submit" id="gateSubmitBtn" class="w-full py-3 rounded-xl bg-[#1B365D] hover:bg-[#244775] text-white text-sm font-extrabold shadow-md transition flex items-center justify-center gap-2">
+            <span>로그인 및 학습 시작</span>
+          </button>
+        </form>
+
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-between gap-2 text-xs">
+          <a href="./teacher.html" class="inline-flex items-center gap-1.5 font-bold text-[#1B365D] hover:text-[#2E6F5E] transition">
+            <span>교사 전용 대시보드 →</span>
+          </a>
+          <button id="gateGuestBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold transition">
+            체험 모드로 둘러보기
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="mt-4 text-[11px] text-white/75 text-center">
+      칭다오이화한국학교 · EWHA VOCABULARY CLOUD LMS
+    </div>
+  </div>
+
+  <!-- Main App Shell (Hidden until logged in or guest mode) -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col">
   <!-- Top Header -->
   <header class="bg-[#1B365D] text-white sticky top-0 z-40 shadow-md">
     <div class="max-w-7xl mx-auto px-3 sm:px-4">
@@ -89,19 +145,19 @@
           </div>
         </button>
 
-        <!-- Student Auth, Teacher Link & Voice Settings -->
+        <!-- Voice Settings, Teacher Link & Student Logout/Login -->
         <div class="relative flex items-center gap-1.5 shrink-0">
-          <button id="studentAuthBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/30 text-xs font-bold text-emerald-100 flex items-center gap-1.5 transition whitespace-nowrap" title="학생 로그인 및 클라우드 동기화">
-            <i data-lucide="user-check" class="w-3.5 h-3.5 shrink-0"></i>
-            <span id="studentAuthLabel" class="max-w-[84px] truncate">로그인</span>
+          <button id="ttsSettingsBtn" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-1.5 transition whitespace-nowrap" title="미국식 사전 발음 설정">
+            <i data-lucide="volume-2" class="w-3.5 h-3.5 shrink-0"></i>
+            <span class="hidden sm:inline">발음 설정</span>
           </button>
           <a href="./teacher.html" class="px-2.5 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/30 text-xs font-bold text-amber-200 flex items-center gap-1 transition whitespace-nowrap" title="교사 전용 실시간 성적 대시보드">
             <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0"></i>
             <span class="hidden sm:inline">교사</span>
           </a>
-          <button id="ttsSettingsBtn" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-1.5 transition whitespace-nowrap" title="미국식 사전 발음 설정">
-            <i data-lucide="volume-2" class="w-3.5 h-3.5 shrink-0"></i>
-            <span class="hidden sm:inline">발음 설정</span>
+          <button id="studentAuthBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-300/30 text-xs font-bold text-rose-100 flex items-center gap-1.5 transition whitespace-nowrap" title="로그아웃">
+            <i id="studentAuthIcon" data-lucide="log-out" class="w-3.5 h-3.5 shrink-0"></i>
+            <span id="studentAuthLabel" class="max-w-[96px] truncate">로그아웃</span>
           </button>
           <div id="ttsPopover" class="hidden absolute right-0 top-11 w-72 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 p-4 z-50">
           <div class="flex items-center justify-between mb-3">
@@ -2103,12 +2159,15 @@
     render();
   </script>
 
+  </div><!-- end #appShell -->
+
   <script>
   // =========================================================================
-  // EWHA VOCA LAB — SUPABASE CLOUD LMS CONNECTOR (Student Auth + Auto Sync)
+  // EWHA VOCA LAB — SUPABASE CLOUD LMS CONNECTOR (Login-First Gate + Sync)
   // =========================================================================
   (function initEwhaSupabaseLMS() {
     const AUTH_KEY = 'ewha_voca_student_session_v1';
+    const GUEST_KEY = 'ewha_voca_guest_mode_v1';
     const cfg = window.EWHA_VOCA_CONFIG || {};
     const savedUrl = localStorage.getItem('ewha_sb_url') || cfg.SUPABASE_URL || '';
     const savedKey = localStorage.getItem('ewha_sb_key') || cfg.SUPABASE_ANON_KEY || '';
@@ -2121,10 +2180,22 @@
 
     const sb = isConfigured ? window.supabase.createClient(savedUrl, savedKey) : null;
     let currentStudent = null;
+    let isGuestMode = sessionStorage.getItem(GUEST_KEY) === '1';
     try {
       const raw = localStorage.getItem(AUTH_KEY);
       if (raw) currentStudent = JSON.parse(raw);
     } catch (e) {}
+
+    const gateScreen = document.getElementById('loginGateScreen');
+    const appShell = document.getElementById('appShell');
+    const gateCloudBanner = document.getElementById('gateCloudBanner');
+    const gateClassSel = document.getElementById('gateClassSelect');
+    const gateNameInput = document.getElementById('gateNameInput');
+    const gatePinInput = document.getElementById('gatePinInput');
+    const gateLoginForm = document.getElementById('gateLoginForm');
+    const gateLoginErr = document.getElementById('gateLoginError');
+    const gateSubmitBtn = document.getElementById('gateSubmitBtn');
+    const gateGuestBtn = document.getElementById('gateGuestBtn');
 
     const authBtn = document.getElementById('studentAuthBtn');
     const authLabel = document.getElementById('studentAuthLabel');
@@ -2142,23 +2213,56 @@
     const syncNowBtn = document.getElementById('cloudSyncNowBtn');
     const guestBtn = document.getElementById('guestContinueBtn');
 
-    if (classSel) {
-      const classes = Array.isArray(cfg.CLASSES) && cfg.CLASSES.length ? cfg.CLASSES : ['중1', '중2', '중3', '고1', '고2', '고3', 'TOEFL반', '기타'];
-      classSel.innerHTML = classes.map(c => `<option value="${c}">${c}</option>`).join('');
+    const classes = Array.isArray(cfg.CLASSES) && cfg.CLASSES.length ? cfg.CLASSES : ['중1', '중2', '중3', '고1', '고2', '고3', 'TOEFL반', '기타'];
+    if (classSel) classSel.innerHTML = classes.map(c => `<option value="${c}">${c}</option>`).join('');
+    if (gateClassSel) gateClassSel.innerHTML = classes.map(c => `<option value="${c}">${c}</option>`).join('');
+
+    function applyGateVisibility() {
+      const unlocked = Boolean(currentStudent || isGuestMode);
+      if (gateScreen && appShell) {
+        if (unlocked) {
+          gateScreen.classList.add('hidden');
+          appShell.classList.remove('hidden');
+          if (typeof render === 'function') render();
+          if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            try { window.lucide.createIcons(); } catch (e) {}
+          }
+        } else {
+          gateScreen.classList.remove('hidden');
+          appShell.classList.add('hidden');
+        }
+      }
     }
 
     function updateAuthUI() {
-      if (authLabel) {
-        authLabel.textContent = currentStudent ? `${currentStudent.className} ${currentStudent.studentName}` : '로그인';
-      }
-      if (statusBanner) {
-        if (isConfigured) {
-          statusBanner.className = 'text-xs rounded-xl px-3 py-2.5 border flex items-center gap-2 bg-emerald-50 border-emerald-200 text-emerald-800 font-semibold';
-          statusBanner.innerHTML = '<span>●</span><span>Supabase 클라우드 실시간 연동 활성화됨</span>';
+      if (authBtn && authLabel) {
+        const iconEl = document.getElementById('studentAuthIcon');
+        if (currentStudent) {
+          authLabel.textContent = '로그아웃';
+          authBtn.title = `${currentStudent.className} ${currentStudent.studentName} · 클릭하여 로그아웃`;
+          authBtn.className = 'px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-300/30 text-xs font-bold text-rose-100 flex items-center gap-1.5 transition whitespace-nowrap';
+          if (iconEl) iconEl.setAttribute('data-lucide', 'log-out');
         } else {
-          statusBanner.className = 'text-xs rounded-xl px-3 py-2.5 border flex items-center gap-2 bg-amber-50 border-amber-200 text-amber-800 font-semibold';
-          statusBanner.innerHTML = '<span>○</span><span>오프라인 모드 (supabase-config.js에 키를 입력하면 자동 연동됩니다)</span>';
+          authLabel.textContent = '로그인';
+          authBtn.title = '학생 로그인 및 클라우드 동기화';
+          authBtn.className = 'px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/30 text-xs font-bold text-emerald-100 flex items-center gap-1.5 transition whitespace-nowrap';
+          if (iconEl) iconEl.setAttribute('data-lucide', 'log-in');
         }
+      }
+      const bannerHtml = isConfigured
+        ? '<span>●</span><span>Supabase 클라우드 실시간 연동 활성화됨</span>'
+        : '<span>○</span><span>오프라인 모드 (supabase-config.js에 키를 입력하면 자동 연동됩니다)</span>';
+      const bannerCls = isConfigured
+        ? 'text-xs rounded-xl px-3.5 py-2.5 border flex items-center gap-2 bg-emerald-50 border-emerald-200 text-emerald-800 font-semibold'
+        : 'text-xs rounded-xl px-3.5 py-2.5 border flex items-center gap-2 bg-amber-50 border-amber-200 text-amber-800 font-semibold';
+
+      if (statusBanner) {
+        statusBanner.className = bannerCls;
+        statusBanner.innerHTML = bannerHtml;
+      }
+      if (gateCloudBanner) {
+        gateCloudBanner.className = bannerCls;
+        gateCloudBanner.innerHTML = bannerHtml;
       }
       if (loggedInSummary && loginForm) {
         if (currentStudent) {
@@ -2172,6 +2276,7 @@
           loginForm.classList.remove('hidden');
         }
       }
+      applyGateVisibility();
     }
 
     function openModal() {
@@ -2253,9 +2358,7 @@
       const total = Math.max(1, Number(payload.totalQuestions || 0));
       const score = Number(payload.score || 0);
       const accuracy = Math.round((score / total) * 100);
-      if (!sb || !currentStudent) {
-        return;
-      }
+      if (!sb || !currentStudent) return;
       try {
         const { error } = await sb.from('ewha_quiz_results').insert({
           student_key: currentStudent.studentKey,
@@ -2280,17 +2383,107 @@
       }
     };
 
-    if (authBtn) authBtn.addEventListener('click', openModal);
+    async function handleStudentLogin(className, studentName, pinCode, errEl, btnEl) {
+      if (errEl) errEl.classList.add('hidden');
+      if (!studentName || !/^[0-9]{4}$/.test(pinCode)) {
+        if (errEl) {
+          errEl.textContent = '이름과 숫자 4자리 PIN을 정확히 입력해 주세요.';
+          errEl.classList.remove('hidden');
+        }
+        return false;
+      }
+      const studentKey = `${className}::${studentName}`;
+      if (btnEl) btnEl.disabled = true;
+      try {
+        if (sb) {
+          const { data: existing, error: selErr } = await sb
+            .from('ewha_students')
+            .select('student_key, pin_code')
+            .eq('student_key', studentKey)
+            .maybeSingle();
+          if (selErr) throw selErr;
+          if (existing && existing.pin_code !== pinCode) {
+            if (errEl) {
+              errEl.textContent = '이미 등록된 이름입니다. 기존에 설정한 4자리 PIN 번호를 입력해 주세요.';
+              errEl.classList.remove('hidden');
+            }
+            return false;
+          }
+          if (!existing) {
+            const { error: insErr } = await sb.from('ewha_students').insert({
+              student_key: studentKey,
+              class_name: className,
+              student_name: studentName,
+              pin_code: pinCode
+            });
+            if (insErr) throw insErr;
+          } else {
+            await sb.from('ewha_students')
+              .update({ last_login_at: new Date().toISOString() })
+              .eq('student_key', studentKey);
+          }
+        }
+        currentStudent = { studentKey, className, studentName };
+        isGuestMode = false;
+        sessionStorage.removeItem(GUEST_KEY);
+        localStorage.setItem(AUTH_KEY, JSON.stringify(currentStudent));
+        updateAuthUI();
+        closeModal();
+        if (typeof showToast === 'function') showToast(`${className} ${studentName} 학생으로 로그인되었습니다.`);
+        if (sb) {
+          await pullCloudProgress();
+          await pushCloudProgress();
+        }
+        return true;
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = '클라우드 연결 오류: supabase-config.js 및 SQL 스키마 설정을 확인해 주세요.';
+          errEl.classList.remove('hidden');
+        }
+        return false;
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    if (authBtn) authBtn.addEventListener('click', async () => {
+      if (currentStudent) {
+        await pushCloudProgress();
+        currentStudent = null;
+        isGuestMode = false;
+        localStorage.removeItem(AUTH_KEY);
+        sessionStorage.removeItem(GUEST_KEY);
+        updateAuthUI();
+        if (gatePinInput) gatePinInput.value = '';
+        if (pinInput) pinInput.value = '';
+        if (typeof showToast === 'function') showToast('로그아웃되었습니다.');
+      } else {
+        openModal();
+      }
+    });
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
     if (guestBtn) guestBtn.addEventListener('click', closeModal);
     if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 
+    if (gateGuestBtn) {
+      gateGuestBtn.addEventListener('click', () => {
+        isGuestMode = true;
+        sessionStorage.setItem(GUEST_KEY, '1');
+        updateAuthUI();
+        if (typeof showToast === 'function') showToast('체험 모드로 입장했습니다. 기록을 저장하려면 상단 로그인 버튼을 눌러 주세요.');
+      });
+    }
+
     if (logoutBtn) {
       logoutBtn.addEventListener('click', () => {
         currentStudent = null;
+        isGuestMode = false;
         localStorage.removeItem(AUTH_KEY);
+        sessionStorage.removeItem(GUEST_KEY);
+        closeModal();
         updateAuthUI();
-        if (typeof showToast === 'function') showToast('로그아웃되었습니다.');
+        if (gatePinInput) gatePinInput.value = '';
+        if (pinInput) pinInput.value = '';
       });
     }
 
@@ -2302,66 +2495,23 @@
       });
     }
 
+    if (gateLoginForm) {
+      gateLoginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const cName = (gateClassSel ? gateClassSel.value : '기타').trim();
+        const sName = (gateNameInput ? gateNameInput.value : '').trim();
+        const pCode = (gatePinInput ? gatePinInput.value : '').trim();
+        await handleStudentLogin(cName, sName, pCode, gateLoginErr, gateSubmitBtn);
+      });
+    }
+
     if (loginForm) {
       loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (loginErr) loginErr.classList.add('hidden');
-        const className = (classSel ? classSel.value : '기타').trim();
-        const studentName = (nameInput ? nameInput.value : '').trim();
-        const pinCode = (pinInput ? pinInput.value : '').trim();
-        if (!studentName || !/^[0-9]{4}$/.test(pinCode)) {
-          if (loginErr) {
-            loginErr.textContent = '이름과 숫자 4자리 PIN을 정확히 입력해 주세요.';
-            loginErr.classList.remove('hidden');
-          }
-          return;
-        }
-        const studentKey = `${className}::${studentName}`;
-        if (sb) {
-          try {
-            const { data: existing, error: selErr } = await sb
-              .from('ewha_students')
-              .select('student_key, pin_code')
-              .eq('student_key', studentKey)
-              .maybeSingle();
-            if (selErr) throw selErr;
-            if (existing && existing.pin_code !== pinCode) {
-              if (loginErr) {
-                loginErr.textContent = '이미 등록된 이름입니다. 기존에 설정한 4자리 PIN 번호를 입력해 주세요.';
-                loginErr.classList.remove('hidden');
-              }
-              return;
-            }
-            if (!existing) {
-              const { error: insErr } = await sb.from('ewha_students').insert({
-                student_key: studentKey,
-                class_name: className,
-                student_name: studentName,
-                pin_code: pinCode
-              });
-              if (insErr) throw insErr;
-            } else {
-              await sb.from('ewha_students')
-                .update({ last_login_at: new Date().toISOString() })
-                .eq('student_key', studentKey);
-            }
-          } catch (err) {
-            if (loginErr) {
-              loginErr.textContent = '클라우드 연결 오류: supabase-config.js 및 SQL 스키마 설정을 확인해 주세요.';
-              loginErr.classList.remove('hidden');
-            }
-            return;
-          }
-        }
-        currentStudent = { studentKey, className, studentName };
-        localStorage.setItem(AUTH_KEY, JSON.stringify(currentStudent));
-        updateAuthUI();
-        closeModal();
-        if (typeof showToast === 'function') showToast(`${className} ${studentName} 학생으로 로그인되었습니다.`);
-        if (sb) {
-          await pullCloudProgress();
-          await pushCloudProgress();
-        }
+        const cName = (classSel ? classSel.value : '기타').trim();
+        const sName = (nameInput ? nameInput.value : '').trim();
+        const pCode = (pinInput ? pinInput.value : '').trim();
+        await handleStudentLogin(cName, sName, pCode, loginErr, null);
       });
     }
 
